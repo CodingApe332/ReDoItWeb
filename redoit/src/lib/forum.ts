@@ -10,6 +10,7 @@ const COMMENT = 1111; // NIP-22 comment
 const LABEL = 1985; // NIP-32 label, used for moderation
 const MOD = 'nostrforum.mod';
 const VOTE = 7; // NIP-25 reaction
+const PROFILE = 0;
 // Leading zero bits a vote's id needs (NIP-13). Each extra bit doubles the average work.
 const VOTE_DIFFICULTY = 16;
 const pool = new SimplePool();
@@ -116,7 +117,41 @@ export function publishModeration(
     content: '',
   }, after);
 }
-
+export type Profile = Record<string, unknown>;
+//reports newest profiles for each author
+export function watchProfiles(relays: string[], pubkeys: string[], onChange: (profiles: Map<string, Profile>) => void,): () => void {
+  if (pubkeys.length === 0) return () => {};
+   const profiles = new Map<string, Profile>();
+   const newest = new Map<string, number>();
+   return subscribe(relays, { kinds: [PROFILE], authors: pubkeys }, (e) => {
+     if ((newest.get(e.pubkey) ?? 0) >= e.created_at) return;
+     let parsed: unknown;
+     try {
+       parsed = JSON.parse(e.content);
+     } catch {
+       return; // not valid JSON, ignore it
+     }
+     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return;
+     newest.set(e.pubkey, e.created_at);
+     profiles.set(e.pubkey, parsed as Profile);
+     onChange(new Map(profiles));
+   });
+ }
+ // Shows the chosen name plus a few key characters, since anyone can pick any name.
+export function displayName(profiles: Map<string, Profile>, pubkey: string): string {
+  const name = profiles.get(pubkey)?.name;
+  if (typeof name !== 'string' || !name.trim()) return pubkey.slice(0, 8);
+  return `${name.trim().slice(0, 30)} · ${pubkey.slice(0, 4)}`;
+}
+export function publishProfile(
+  relays: string[], signer: Signer, existing: Profile, name: string,
+): Promise<number> {
+  return send(relays, signer, {
+    kind: PROFILE,
+    tags: [],
+    content: JSON.stringify({ ...existing, name }),
+  });
+}
 export interface Vote { value: 1 | -1 | 0; at: number } // 0 = vote undone
 export type Votes = Map<string, Map<string, Vote>>; // target id -> voter -> newest vote
 

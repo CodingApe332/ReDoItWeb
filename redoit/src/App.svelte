@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Event } from 'nostr-tools/pure';
   import { extensionSigner, createKey, importKey, savedSigner, forgetKey, type Signer } from './lib/auth';
-  import { watchPosts, publishPost, watchModeration, publishModeration, watchVotes, publishVote, score, type Decision, type Votes } from './lib/forum';
+  import { watchPosts, publishPost, watchModeration, publishModeration, watchVotes, publishVote, score, watchProfiles, publishProfile, displayName, type Decision, type Votes, type Profile } from './lib/forum';
   import Thread from './Thread.svelte';
   import Backup from './Backup.svelte';
   const COMMUNITY: Record<string, string[]> = {
